@@ -234,6 +234,11 @@ def shrink_traced_types(
             return_types.add(t.return_type)
         if t.yield_type is not None:
             yield_types.add(t.yield_type)
+    
+    all_dict_types = tuple(
+        RewriteAnonymousTypedDictToDict().rewrite(typ) for typ in arg_types.values()
+    )
+    
     shrunken_arg_types = {
         name: shrink_types(ts, max_typed_dict_size) for name, ts in arg_types.items()
     }
