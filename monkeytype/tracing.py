@@ -229,10 +229,7 @@ class CallTracer:
         if func is None:
             return
         code = frame.f_code
-        # I can't figure out a way to access the value sent to a generator via
-        # send() from a stack frame.
         if frame in self.traces:
-            # resuming a generator; we've already seen this frame
             return
         arg_names = code.co_varnames[: code.co_argcount + code.co_kwonlyargcount]
         arg_types = {}
@@ -244,12 +241,6 @@ class CallTracer:
         self.traces[frame] = CallTrace(func, arg_types)
 
     def handle_return(self, frame: FrameType, arg: Any) -> None:
-        # In the case of a 'return' event, arg contains the return value, or
-        # None, if the block returned because of an unhandled exception. We
-        # need to distinguish the exceptional case (not a valid return type)
-        # from a function returning (or yielding) None. In the latter case, the
-        # the last instruction that was executed should always be a return or a
-        # yield.
         typ = get_type(arg, max_typed_dict_size=self.max_typed_dict_size)
         last_opcode = frame.f_code.co_code[frame.f_lasti]
         trace = self.traces.get(frame)
@@ -261,6 +252,8 @@ class CallTracer:
             if last_opcode == RETURN_VALUE_OPCODE:
                 trace.return_type = typ
             del self.traces[frame]
+            if trace.func.__module__ == "__main__":
+                return
             self.logger.log(trace)
 
     def __call__(self, frame: FrameType, event: str, arg: Any) -> "CallTracer":
@@ -282,7 +275,6 @@ class CallTracer:
         except Exception:
             logger.exception("Failed collecting trace")
         return self
-
 
 @contextmanager
 def trace_calls(
