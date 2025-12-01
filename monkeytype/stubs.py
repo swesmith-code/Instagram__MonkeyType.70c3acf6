@@ -366,13 +366,21 @@ class RenderAnnotation(GenericTypeRewriter[str]):
         if _is_optional(union):
             elem_type = _get_optional_elem(union)
             return "Optional[" + self.rewrite(elem_type) + "]"
-        return self._rewrite_container(Union, union)
+        args = getattr(union, "__args__", None)
+        if args is None:
+            return self.rewrite_malformed_container(union)
+        elif args == ((),):
+            elems = self.make_builtin_tuple(())
+        else:
+            elems = self.make_builtin_tuple(
+                self.rewrite(elem) for elem in union.__args__
+            )
+        return self.make_container_type(self.rewrite_container_type(Union), elems)
 
     def rewrite(self, typ: type) -> str:
         rendered = super().rewrite(typ)
         if getattr(typ, "__module__", None) == "typing":
             rendered = rendered.replace("typing.", "")
-        # Temporary hacky workaround for #76 to fix remaining NoneType hints by search-replace
         rendered = rendered.replace("NoneType", "None")
         return rendered
 
