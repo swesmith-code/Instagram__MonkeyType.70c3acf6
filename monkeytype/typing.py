@@ -281,7 +281,7 @@ class GenericTypeRewriter(Generic[T], ABC):
         args = getattr(container, "__args__", None)
         if args is None:
             return self.rewrite_malformed_container(container)
-        elif args == ((),):  # special case of empty tuple `Tuple[()]`
+        elif args == ((),):
             elems = self.make_builtin_tuple(())
         else:
             elems = self.make_builtin_tuple(
