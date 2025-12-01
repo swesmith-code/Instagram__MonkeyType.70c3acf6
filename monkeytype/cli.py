@@ -215,7 +215,7 @@ def apply_stub_handler(
 
     source_path = Path(inspect.getfile(mod))
     source_with_types = apply_stub_using_libcst(
-        stub=stub.render(),
+        stub=stub.render(""),
         source=source_path.read_text(),
         overwrite_existing_annotations=args.existing_annotation_strategy
         == ExistingAnnotationStrategy.IGNORE,
@@ -244,7 +244,7 @@ def get_diff(
                     stub1.splitlines(keepends=True), stub2.splitlines(keepends=True)
                 )
             )
-            diff.append(stub_diff[:-1])
+            diff.append(stub_diff)
     return "\n\n\n".join(diff)
 
 
@@ -257,7 +257,7 @@ def print_stub_handler(
     else:
         stub = get_stub(args, stdout, stderr)
         if stub is not None:
-            output = stub.render()
+            output = stub.render("")
     if output is None:
         complain_about_no_traces(args, stderr)
         return
